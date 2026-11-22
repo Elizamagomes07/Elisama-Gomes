@@ -353,7 +353,8 @@ const save=()=>{db.cfg.atualizado=Date.now();salvaLocal();if(window.fbAgenda)fbA
 const R=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const num=v=>{v=String(v==null?'':v).trim();return v===''?0:(+v.replace(/\./g,'').replace(',','.')||0)};
 const fmtM=n=>(+n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('money'))return;const d=t.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');t.value=d===''?'':fmtM(parseInt(d,10)/100)});
+const r2=n=>Math.round((+n+Number.EPSILON)*100)/100;
+document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('money'))return;if(t.id=='dVal'&&$('#dTipo').value=='p'){let v=t.value.replace(/[^\d,]/g,'');const i=v.indexOf(',');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/,/g,'');t.value=v;return}const d=t.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');t.value=d===''?'':fmtM(parseInt(d,10)/100)},true);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const tel=t=>{t=String(t).replace(/\D/g,'');return t.length<=11?'55'+t:t};
@@ -433,19 +434,19 @@ function rVenda(){const q=$('#bv').value.toLowerCase();
  rCart()}
 function add(id){const p=db.prods.find(x=>x.id==id),c=cart.find(x=>x.pid==id);if(c){if(c.qtd<p.qtd)c.qtd++}else cart.push({pid:id,qtd:1});rCart()}
 function chg(id,d){const p=db.prods.find(x=>x.id==id),c=cart.find(x=>x.pid==id);c.qtd=Math.min(p.qtd,c.qtd+d);if(c.qtd<1)cart=cart.filter(x=>x.pid!=id);rCart()}
-const cartTotal=()=>cart.reduce((a,c)=>a+c.qtd*db.prods.find(p=>p.id==c.pid).venda,0);
-const descVal=()=>{const v=Math.max(0,num($('#dVal').value)),sub=cartTotal();return Math.min(sub,$('#dTipo').value=='p'?Math.round(sub*Math.min(v,100))/100:v)};
-$('#dVal').oninput=()=>rCart();$('#dTipo').onchange=()=>rCart();
+const cartTotal=()=>r2(cart.reduce((a,c)=>a+c.qtd*db.prods.find(p=>p.id==c.pid).venda,0));
+const descVal=()=>{const v=Math.max(0,num($('#dVal').value)),sub=cartTotal();return r2(Math.min(sub,$('#dTipo').value=='p'?Math.round(sub*Math.min(v,100))/100:v))};
+$('#dVal').oninput=()=>rCart();const dMod=()=>{const p=$('#dTipo').value=='p',e=$('#dVal');e.inputMode=p?'decimal':'numeric';e.placeholder=p?'0':'0,00'};$('#dTipo').onchange=()=>{$('#dVal').value='';dMod();rCart()};dMod();
 $('#cancV').onclick=()=>{if(!cart.length&&!$('#cNome').value&&!$('#cTel').value&&!num($('#dVal').value))return;if(confirm('Cancelar esta venda? Os produtos saem da venda e nada é cobrado.')){cart=[];$('#cNome').value=$('#cTel').value=$('#dVal').value='';rCart()}};
 function rCart(){
  $('#cart').innerHTML=cart.map(c=>{const p=db.prods.find(x=>x.id==c.pid);return `<div class="cl"><div class="cl-p">${img(p)}<div>${esc(p.ref)}<small style="display:block;color:var(--mut)">${esc(p.marca)} · ${R(p.venda)}</small></div></div><div class="q"><button onclick="chg('${p.id}',-1)" aria-label="Diminuir">−</button><b>${c.qtd}</b><button onclick="chg('${p.id}',1)" aria-label="Aumentar">+</button></div></div>`}).join('')||'<div class="vazio">Toque em um produto para adicionar.</div>';
- const sub=cartTotal(),dd=descVal();$('#sumv').innerHTML=dd?`<div class="cl"><span>Subtotal</span><span>${R(sub)}</span></div><div class="cl"><span>Desconto</span><span>− ${R(dd)}</span></div>`:'';$('#total').textContent=R(sub-dd);$('#parcW').hidden=$('input[name=pg]:checked').value!='cre';syncPc()}
+ const sub=cartTotal(),dd=descVal();$('#sumv').innerHTML=dd?`<div class="cl"><span>Subtotal</span><span>${R(sub)}</span></div><div class="cl"><span>Desconto</span><span>− ${R(dd)}</span></div>`:'';$('#total').textContent=R(r2(sub-dd));$('#parcW').hidden=$('input[name=pg]:checked').value!='cre';syncPc()}
 function syncPc(){$$('#pg .pc').forEach(b=>{const c=cart.find(x=>x.pid==b.dataset.id);b.classList.toggle('sel',!!c);b.querySelector('.pq').textContent=c?c.qtd:''})}
 $('#fin').onclick=()=>{
  if(!cart.length)return alert('Adicione ao menos um produto.');
  const pay=$('input[name=pg]:checked').value,items=cart.map(c=>{const p=db.prods.find(x=>x.id==c.pid);return {pid:p.id,ref:p.ref,marca:p.marca,qtd:c.qtd,preco:p.venda,custo:p.compra}});
  if(items.some(i=>i.qtd>db.prods.find(p=>p.id==i.pid).qtd))return alert('Estoque insuficiente para algum item.');
- const s={id:db.sales.length+1,ts:Date.now(),cliente:$('#cNome').value.trim(),tel:$('#cTel').value,pay,parc:pay=='cre'?+$('#parc').value:1,items,sub:cartTotal(),desc:descVal(),total:cartTotal()-descVal(),loja:loja(),slg:db.cfg.slogan||''};
+ const s={id:db.sales.length+1,ts:Date.now(),cliente:$('#cNome').value.trim(),tel:$('#cTel').value,pay,parc:pay=='cre'?+$('#parc').value:1,items,sub:cartTotal(),desc:descVal(),total:r2(cartTotal()-descVal()),loja:loja(),slg:db.cfg.slogan||''};
  items.forEach(i=>db.prods.find(p=>p.id==i.pid).qtd-=i.qtd);
  db.sales.push(s);save();cart=[];$('#cNome').value=$('#cTel').value=$('#dVal').value='';rVenda();openRec(s)};
 
@@ -566,10 +567,11 @@ function rEstCard(){const P=db.prods,n=P.length,pc=P.reduce((a,p)=>a+p.qtd,0),cu
  <button class="b s bord" id="goLista" type="button" style="width:100%;margin-top:14px">Visualizar estoque</button>`;
  $('#goProd').onclick=()=>show('prod');$('#goLista').onclick=()=>show('estoque')}
 /* histórico */
+function netItens(s){const g=s.items.map(i=>i.qtd*i.preco),sub=g.reduce((a,b)=>a+b,0),tot=(s.desc&&sub>0)?r2(sub-s.desc):sub;if(!s.desc||sub<=0)return g.map(r2);let acc=0;return g.map((v,k)=>{if(k==g.length-1)return r2(tot-acc);const n=r2(v*tot/sub);acc=r2(acc+n);return n})}
 function movs(){const L=[];
  db.entradas.forEach(e=>L.push({ts:e.ts,pid:e.pid,ref:e.ref,marca:e.marca,q:e.qtd,t:e.tipo||'Entrada de mercadoria',c:!e.tipo?'compra':e.tipo.startsWith('Ajuste')?'ajuste':'cadastro',v:e.qtd*(e.custo||0)}));
- db.sales.forEach(s=>{s.items.forEach(i=>L.push({ts:s.ts,pid:i.pid,ref:i.ref,marca:i.marca,q:-i.qtd,t:'Venda nº '+s.id,c:'venda',v:i.qtd*i.preco}));
-  if(s.canc)s.items.forEach(i=>L.push({ts:s.canc,pid:i.pid,ref:i.ref,marca:i.marca,q:i.qtd,t:'Cancelamento da venda nº '+s.id,c:'cancel',v:i.qtd*i.preco}))});
+ db.sales.forEach(s=>{const nv=netItens(s);s.items.forEach((i,k)=>L.push({ts:s.ts,pid:i.pid,ref:i.ref,marca:i.marca,q:-i.qtd,t:'Venda nº '+s.id,c:'venda',v:nv[k]}));
+  if(s.canc)s.items.forEach((i,k)=>L.push({ts:s.canc,pid:i.pid,ref:i.ref,marca:i.marca,q:i.qtd,t:'Cancelamento da venda nº '+s.id,c:'cancel',v:nv[k]}))});
  L.sort((a,b)=>b.ts-a.ts);const cur={};db.prods.forEach(p=>cur[p.id]=p.qtd);
  L.forEach(m=>{if(m.pid in cur){m.dep=cur[m.pid];cur[m.pid]-=m.q;m.antes=cur[m.pid]}});return L}
 function hisFiltro(){const per=$('#hPer').value,t=$('#hTipo').value,pr=$('#hProd').value,hoje=dkey(Date.now());let de='',ate='';
@@ -593,7 +595,7 @@ function rHis(){const v=$('#hProd').value;
  $('#hProd').innerHTML='<option value="">Todos os produtos</option>'+db.prods.map(p=>`<option value="${p.id}">${esc(p.ref)} - ${esc(p.marca)}</option>`).join('');$('#hProd').value=v;
  $('#hDatas').hidden=$('#hPer').value!='datas';
  const L=hisFiltro(),r=hisRes(L);
- $('#hs').innerHTML=`<div><b>+${r.en}</b><span>peças que entraram</span></div><div><b>−${r.sa}</b><span>peças que saíram</span></div><div><b>${R(r.ga)}</b><span>gasto em compras de mercadoria</span></div><div><b>${R(r.ve)}</b><span>valor vendido (sem cancelamentos)</span></div>`;
+ $('#hs').innerHTML=`<div><b>+${r.en}</b><span>peças que entraram</span></div><div><b>−${r.sa}</b><span>peças que saíram</span></div><div><b>${R(r.ga)}</b><span>gasto em compras de mercadoria</span></div><div><b>${R(r.ve)}</b><span>valor vendido (com desconto, sem cancelamentos)</span></div>`;
  const rs=$('#hVer').value=='resumo';$('#hResumo').hidden=!rs;$('#hLista').hidden=rs;
  if(rs)$('#hResumo').innerHTML=hisProd(L).map(cardProd).join('')||'<div class="card vazio">Nenhuma movimentação encontrada.</div>';
  $('#tbHis').innerHTML=L.map(m=>`<tr><td>${m.pid?`<a href="#" onclick="verHis('${m.pid}');return false" style="color:inherit;font-weight:600">${esc(m.ref)}</a>`:esc(m.ref)}<small>${esc(m.marca||'')}</small></td><td>${esc(m.t)}<small>${dt(m.ts)}</small><small><b style="display:inline">${qtHist(m)}</b>${m.dep!==undefined?' · Em estoque: <b style="display:inline">'+m.dep+'</b>':''}</small></td><td class="h-q"><span class="bd ${m.q>0?'bd-ok':'bd-lo'}">${m.q>0?'+':'−'}${Math.abs(m.q)}</span>${temVal(m)?'<small>'+R(m.v)+'</small>':''}</td></tr>`).join('')||'<tr><td colspan="3" class="vazio">Nenhuma movimentação encontrada.</td></tr>'}
@@ -604,7 +606,7 @@ $('#hPdf').onclick=()=>{const L=hisFiltro(),r=hisRes(L),tr=(t,n)=>String(t).slic
  const per=o('#hPer')+($('#hPer').value=='datas'?' ('+($('#hDe').value||'início')+' a '+($('#hAte').value||'hoje')+')':'');
  const rows=[{s:18,b:1,c:[[40,tr(loja(),40)]]},{s:11,g:2,c:[[40,'Histórico do estoque - '+o('#hVer')]]},
  {s:9,g:6,c:[[40,'Período: '+per+'   Tipo: '+o('#hTipo')+'   Produto: '+tr(o('#hProd'),28)]]},
- {c:[[40,'Peças que entraram: '+r.en+'   Peças que saíram: '+r.sa]]},{c:[[40,'Gasto em compras de mercadoria: '+money(r.ga)+'   Valor vendido (sem cancelamentos): '+money(r.ve)]]}];
+ {c:[[40,'Peças que entraram: '+r.en+'   Peças que saíram: '+r.sa]]},{c:[[40,'Gasto em compras de mercadoria: '+money(r.ga)+'   Valor vendido (com desconto, sem cancelamentos): '+money(r.ve)]]}];
  if(rs){rows.push({s:13,b:1,g:12,c:[[40,'Resumo por produto']]});const H=hisProd(L);
   H.forEach(x=>{const full=x.ini!==undefined;rows.push({s:11,b:1,g:8,c:[[40,tr(x.ref+' - '+x.marca,42)],[340,sit(x)]]},
    {s:10,c:[[40,(full?'Começou com '+x.ini+'     ':'')+'Entraram +'+x.en+'     Saíram -'+x.sa+(full?'     Ficou com '+x.fim:'')]]},
