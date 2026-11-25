@@ -743,7 +743,9 @@ function rInst(){const st=matchMedia('(display-mode: standalone)').matches||navi
 $('#instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;rInst()};
 
 /* ===== banco de dados na nuvem (Firebase Realtime Database, via REST) ===== */
-const FB={get:()=>{try{return JSON.parse(localStorage.getItem('estq_fb')||'null')}catch(e){return null}},set:o=>localStorage.setItem('estq_fb',JSON.stringify(o))};
+const ckPath=()=>location.pathname.replace(/[^\/]*$/,'');
+const FB={get:()=>{try{let v=localStorage.getItem('estq_fb');if(!v){const m=document.cookie.match(/(?:^|; )estq_fb=([^;]*)/);if(m){v=decodeURIComponent(m[1]);try{localStorage.setItem('estq_fb',v)}catch(e){}}}return JSON.parse(v||'null')}catch(e){return null}},
+ set:o=>{const v=JSON.stringify(o);try{localStorage.setItem('estq_fb',v)}catch(e){}try{document.cookie='estq_fb='+encodeURIComponent(v)+'; max-age=31536000; path='+ckPath()+'; SameSite=Lax'+(location.protocol=='https:'?'; Secure':'')}catch(e){}}};
 const FBc=FB.get,agoraH=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 let fbTok=null,fbBusy=false,fbTimer=null,fbUlt=0;const fbSig={};
 const fbStatus=(t,erro)=>{const e=$('#fbSt');if(e){e.textContent=t;e.style.color=erro?'#b3261e':''}};
@@ -753,8 +755,9 @@ function fbMsg(j){const m=String(j&&j.error&&(j.error.message||j.error)||''),T={
 async function fbJson(url,opt){let r;try{r=await fetch(url,opt)}catch(e){throw new Error('Sem conexão ou endereço inválido.')}
  const j=await r.json().catch(()=>null);if(!r.ok){if(r.status==401||r.status==403)throw new Error('Sem permissão no banco. Confira as regras (passo 3).');throw new Error(fbMsg(j)||'Erro '+r.status)}return j}
 async function fbAuth(modo,email,senha){const c=FBc(),j=await fbJson('https://identitytoolkit.googleapis.com/v1/accounts:'+(modo=='up'?'signUp':'signInWithPassword')+'?key='+encodeURIComponent(c.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:senha,returnSecureToken:true})});
- fbTok={id:j.idToken,exp:Date.now()+(+j.expiresIn-60)*1000};FB.set({key:c.key,url:c.url,email,uid:j.localId,refresh:j.refreshToken})}
-async function fbToken(){const c=FBc();if(!c||!c.refresh)throw new Error('Entre na sua conta primeiro.');if(fbTok&&Date.now()<fbTok.exp)return fbTok.id;
+ fbTok={id:j.idToken,exp:Date.now()+(+j.expiresIn-60)*1000};FB.set({...c,key:c.key,url:c.url,email,uid:j.localId,refresh:j.refreshToken,p:senha})}
+async function fbToken(){try{return await fbToken0()}catch(e){if(/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_GRANT/.test(e.message)){const c=FBc();if(c&&c.p&&c.email){try{await fbAuth('in',c.email,c.p);return fbTok.id}catch(x){}}if(c){FB.set({key:c.key,url:c.url,email:c.email});fbTok=null;try{rFb()}catch(x){}}throw new Error('Sua sessão expirou. Digite a senha e toque em Entrar.')}throw e}}
+async function fbToken0(){const c=FBc();if(!c||!c.refresh)throw new Error('Entre na sua conta primeiro.');if(fbTok&&Date.now()<fbTok.exp)return fbTok.id;
  const j=await fbJson('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(c.key),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(c.refresh)});
  fbTok={id:j.id_token,exp:Date.now()+(+j.expires_in-60)*1000};FB.set({...c,refresh:j.refresh_token});return fbTok.id}
 const fbU=async p=>{const c=FBc(),t=await fbToken();return c.url.replace(/\/+$/,'')+'/lojas/'+c.uid+'/'+p+'.json?auth='+encodeURIComponent(t)};
@@ -790,7 +793,14 @@ async function fbMesclar(m){fbStatus('Juntando as alterações dos dois aparelho
  const c=d.cfg||{};db.cfg.donos=db.cfg.donos||[];(c.donos||[]).forEach(o=>{if(!db.cfg.donos.some(x=>x.tel==o.tel&&x.nome==o.nome))db.cfg.donos.push(o)});
  if(!db.cfg.loja&&c.loja)db.cfg.loja=c.loja;if(!db.cfg.slogan&&c.slogan)db.cfg.slogan=c.slogan;if(!db.cfg.logo&&logo)db.cfg.logo=logo;
  db.cfg.atualizado=Math.max(Date.now(),m.atualizado+1);salvaLocal();await fbEnviar();location.reload()}
-async function fbSincronizar(){const c=FBc();if(!c||!c.refresh||fbBusy)return;
+async function fbFotos(){if(!fbOn()||fbBusy)return;
+ try{const b=await fbU('fotos'),ids=await fbJson(b+'&shallow=true')||{},need=db.prods.filter(p=>!p.foto&&ids[p.id]);if(!need.length)return;
+  fbStatus('Recuperando '+need.length+' foto(s) da nuvem...');
+  for(const p of need){const f=await fbGet('fotos/'+p.id);if(typeof f=='string'&&f.length>100){p.foto=f;fbSig[p.id]=f.length+':'+f.slice(-24)}}
+  salvaLocal();fbStatus('Fotos recuperadas da nuvem às '+agoraH()+'.');if(window.aba)show(window.aba)}
+ catch(e){fbStatus('Não foi possível recuperar as fotos: '+e.message,true)}}
+async function fbSincronizar(){await fbSincronizar0();await fbFotos()}
+async function fbSincronizar0(){const c=FBc();if(!c||!c.refresh||fbBusy)return;
  try{fbStatus('Sincronizando...');const m=await fbGet('meta'),loc=db.cfg.atualizado||0,tem=db.prods.length||db.sales.length;
   if(!m||!m.atualizado){FB.set({...c,ok:1});return await fbEnviar()}
   if(!c.ok&&tem){const nuvem=confirm('Já existem dados na nuvem e também neste aparelho.\n\nOK = usar os dados da NUVEM (substitui os deste aparelho)\nCancelar = enviar os dados DESTE APARELHO (substitui os da nuvem)');
@@ -812,7 +822,16 @@ $('#fbNow').onclick=()=>fbSincronizar();
 $('#fbOut').onclick=()=>{const c=FBc();FB.set({key:c.key,url:c.url,email:c.email});fbTok=null;rFb();fbStatus('Desconectado. Os dados continuam neste aparelho.')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fbOn()&&Date.now()-fbUlt>15000)fbSincronizar()});
 addEventListener('online',()=>{if(fbOn())fbSincronizar()});
-if(FBc()&&FBc().refresh)fbSincronizar();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+/* ativação automática por link: https://site/#a=... (chave, banco, e-mail e senha) */
+function lerAtivacao(){const m=location.hash.match(/[#&]a=([^&]+)/);if(!m)return null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ try{const d=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));return d&&d.k&&d.u&&d.e&&d.p?{key:String(d.k).trim(),url:String(d.u).trim().replace(/\/+$/,''),email:String(d.e).trim(),senha:String(d.p)}:null}catch(e){return null}}
+async function ativar(d){const c=FBc();if(c&&c.refresh&&c.email==d.email&&c.url==d.url)return fbSincronizar();
+ try{fbStatus('Conectando ao banco de dados...');FB.set({key:d.key,url:d.url,email:d.email});fbTok=null;
+  try{await fbAuth('in',d.email,d.senha)}catch(e){if(/incorretos|não encontrado/.test(e.message)){try{await fbAuth('up',d.email,d.senha)}catch(e2){throw /já tem conta/.test(e2.message)?new Error('A senha do link de ativação não confere com a conta.'):e2}}else throw e}
+  rFb();await fbSincronizar()}catch(e){fbStatus(e.message,true);rFb();alert('Não foi possível conectar o banco de dados: '+e.message)}}
+const _ativ=lerAtivacao();
+if(_ativ)ativar(_ativ);else if(FBc()&&FBc().refresh)fbSincronizar();
 $('#lojaNome').textContent=db.cfg.loja||'ELIZAMA GOMES';rSlogan();rLogo();
 show('inicio');
 </script></body></html>
