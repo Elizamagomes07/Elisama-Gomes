@@ -56,6 +56,19 @@ pre{white-space:pre;background:#fff;padding:16px 14px;font:13px/1.5 ui-monospace
 @media print{header,main{display:none!important}#rec.on{position:static;display:block!important;background:none;padding:0}#rec .card{border:0;padding:0;max-width:none}#rec h2,#rec label,#rec .row{display:none!important}}
 .dica{color:var(--mut);margin:-6px 0 12px}
 @media print{#recBox{border:0!important;box-shadow:none!important;width:80mm;font-size:12px;margin:0!important}#recNote{display:none!important}}@page{margin:6mm}
+#fbl{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}#fbl.on{display:flex}#fbl .card{max-width:420px;width:100%;margin:0}#lgErr{color:#b3261e;margin:0 0 10px;min-height:1.2em}
+/* ===== forma de visualização: grade ou lista ===== */
+.vt{display:flex;gap:6px;margin:0 0 4px}.vt button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 10px;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+.vt button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pk-vl{display:none}
+.pgrid.lst{grid-template-columns:1fr;gap:12px}
+.lst .pk{display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-rows:auto 1fr}
+.lst .pk-img{grid-row:1/3;grid-column:1;aspect-ratio:auto;min-height:170px;height:100%;border-bottom:0;border-right:1px solid var(--line)}
+.lst .pk-s{grid-column:2;background:#fff;color:var(--ink);padding:10px 12px 2px}
+.lst .pk-s .pk-ref{color:var(--ink);font-size:16px}.lst .pk-s .pk-m{color:var(--mut)}.lst .pk-s .pk-pr{color:var(--blue);font-size:20px}
+.lst .pk-vl{display:block;font-size:20px;color:var(--blue);margin-top:3px}
+.lst .pk-b{grid-column:2;padding:4px 12px 12px}
+.lst .pk-st{left:6px;top:6px;font-size:11px;padding:2px 8px;max-width:calc(100% - 12px);white-space:normal}
 #aut{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#aut.on{display:flex}#aut .card{max-width:460px;width:100%;margin:0;max-height:92vh;overflow:auto}
 th.ct,td.c-n{text-align:center;white-space:nowrap}
 .bd{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
@@ -237,7 +250,7 @@ body.menu #side{transform:none}
 
 <section id="estoque">
  <div id="alerta" hidden></div>
- <div class="card"><label>Buscar produto<input id="busca" placeholder="Referência, marca ou descrição"></label>
+ <div class="card"><label>Buscar produto<input id="busca" placeholder="Referência, marca ou descrição"></label><div class="vt" role="group" aria-label="Forma de visualização"><button type="button" data-v="grade"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Grade</button><button type="button" data-v="lista"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M13 7h8M13 17h8"/></svg>Lista</button></div>
  </div><div class="pgrid" id="tbEst"></div>
 </section>
 
@@ -268,7 +281,7 @@ body.menu #side{transform:none}
  <div class="card"><h2>Chegou mercadoria?</h2><p class="dica">Registre aqui para somar no estoque.</p>
  <div class="fg"><label>Produto<select id="eP"></select></label><label>Quantidade recebida<input id="eQ" type="number" min="1" step="1"></label><label>Novo valor de compra (opcional)<input id="eC" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00"></label></div>
  <button class="b" id="eBtn" type="button">Registrar entrada</button><div id="eH" style="margin-top:12px"></div></div>
- <h2 style="margin:6px 2px 4px">Produtos cadastrados</h2><p class="dica" id="uso" style="margin:0 2px 12px"></p><div class="pgrid" id="tbProd"></div>
+ <h2 style="margin:6px 2px 4px">Produtos cadastrados</h2><div style="margin:0 2px 8px"><div class="vt" role="group" aria-label="Forma de visualização"><button type="button" data-v="grade"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Grade</button><button type="button" data-v="lista"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M13 7h8M13 17h8"/></svg>Lista</button></div></div><p class="dica" id="uso" style="margin:0 2px 12px"></p><div class="pgrid" id="tbProd"></div>
 </section>
 
 <section id="rel">
@@ -316,7 +329,7 @@ body.menu #side{transform:none}
   <div id="fbCfg"><label>Chave da API (apiKey)<input id="fbKey" autocomplete="off"></label><label>Endereço do banco (databaseURL)<input id="fbUrl" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" autocomplete="off"></label>
    <div class="fg"><label>E-mail de acesso<input id="fbMail" type="email" autocomplete="username"></label><label>Senha<input id="fbPass" type="password" autocomplete="current-password"></label></div>
    <div class="row"><button class="b" id="fbIn" type="button">Entrar</button><button class="b s bord" id="fbUp" type="button">Criar conta</button></div></div>
-  <div id="fbOn" hidden><p id="fbWho" style="margin:0 0 10px;font-weight:600"></p><div class="row"><button class="b" id="fbNow" type="button">Sincronizar agora</button><button class="b d" id="fbOut" type="button">Sair</button></div></div>
+  <div id="fbOn" hidden><p id="fbWho" style="margin:0 0 10px;font-weight:600"></p><div class="row"><button class="b" id="fbNow" type="button">Sincronizar agora</button><button class="b d" id="fbOut" type="button">Sair</button></div><div id="usoBox" style="margin-top:16px"></div></div>
   <p class="dica" id="fbSt" style="margin:10px 0 0"></p>
   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;color:var(--ink)">Como configurar (passo a passo)</summary>
    <ol class="dica" style="padding-left:20px;margin:8px 0 0"><li>Acesse <b>console.firebase.google.com</b> e crie um projeto (pode desativar o Google Analytics).</li>
@@ -342,6 +355,7 @@ body.menu #side{transform:none}
 
 <div id="aut"><div class="card"><h2>Relatório do dia</h2><p class="dica" id="autInfo"></p><pre id="autTxt" style="white-space:pre-wrap"></pre><div class="row" id="autBt"></div><div class="row" style="margin-top:10px"><button class="b s" id="autX">Fechar</button></div></div></div>
 
+<div id="fbl"><div class="card"><h2>Conectar ao banco de dados</h2><p class="dica">Digite o e-mail e a senha de acesso. É só uma vez: depois o app se conecta sozinho e traz seus dados da nuvem.</p><form id="lgForm" autocomplete="on"><label>E-mail de acesso<input id="lgMail" type="email" name="username" autocomplete="username" required></label><label>Senha<input id="lgPass" type="password" name="password" autocomplete="current-password" required></label><p id="lgErr"></p><div class="row"><button class="b" type="submit">Entrar</button><button class="b s" type="button" id="lgX">Agora não</button></div></form></div></div>
 <div id="zm" role="dialog" aria-modal="true" aria-label="Foto do produto"><div class="zm-top"><span id="zmC"></span><button class="zm-x" id="zmX" type="button" aria-label="Fechar">×</button></div><div class="zm-st"><button class="zm-n" id="zmP" type="button" aria-label="Anterior">‹</button><div id="zmImg" style="display:contents"></div><button class="zm-n" id="zmN" type="button" aria-label="Próximo">›</button></div><div class="zm-info"><div><b id="zmR"></b><span class="m" id="zmM"></span></div><div style="text-align:right"><strong id="zmV"></strong><span class="bd" id="zmE"></span></div></div></div>
 
 <script>
@@ -375,15 +389,18 @@ $$('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 
 /* estoque */
 function rInicio(){rHero();rEstCard();$('#guia').hidden=db.prods.length>0}
+const vista=()=>{try{return localStorage.getItem('estq_vista')=='lista'?'lista':'grade'}catch(e){return 'grade'}};
+function rVista(){const v=vista();$$('.vt button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));['#tbEst','#tbProd'].forEach(i=>$(i).classList.toggle('lst',v=='lista'))}
+document.addEventListener('click',e=>{const b=e.target.closest('.vt button');if(!b)return;try{localStorage.setItem('estq_vista',b.dataset.v)}catch(x){}rVista()});
 function rEst(){
  const q=$('#busca').value.toLowerCase(),low=db.prods.filter(p=>p.qtd<p.ideal),hoje=dkey(Date.now());
  const custo=db.prods.reduce((a,p)=>a+p.qtd*p.compra,0),hojeV=db.sales.filter(s=>dkey(s.ts)==hoje&&!s.canc).reduce((a,s)=>a+s.total,0);
  const al=$('#alerta');al.hidden=!low.length;
  al.innerHTML=low.length?`<b>Atenção: ${low.length} produto(s) com pouco estoque.</b> Comprar mais: ${low.map(p=>esc(p.ref)+' ('+(p.ideal-p.qtd)+')').join(', ')}`:'';
  $('#tbEst').innerHTML=db.prods.filter(p=>(p.ref+p.marca+p.desc).toLowerCase().includes(q)).map(p=>{const r=Math.max(0,p.ideal-p.qtd);
-  return `<div class="pk${r?' low':''}"><div class="pk-img" onclick="zoom('${p.id}')">${img(p)}<span class="bd pk-st ${r?'bd-lo':'bd-ok'}">${r?'Comprar mais: '+r:'Estoque bom'}</span></div><div class="pk-s"><b class="pk-ref">${esc(p.ref)}</b><span class="pk-m">${esc(p.marca)}${p.desc?' · '+esc(p.desc):''}</span></div><div class="pk-b"><div class="pk-n"><div><span>Vendidos</span><b>${sold(p.id)}</b></div><div><span>Em estoque</span><b>${p.qtd}</b></div><div><span>Ideal</span><b>${p.ideal}</b></div></div><div class="ac"><button class="b s sm" onclick="verHis('${p.id}')">Histórico</button><button class="b s sm" onclick="edit('${p.id}')">Editar</button><button class="b d sm" onclick="del('${p.id}')">Excluir</button></div></div></div>`}).join('')||'<div class="vazio" style="grid-column:1/-1">Nenhum produto ainda. Use a aba Cadastrar produtos.</div>';
+  return `<div class="pk${r?' low':''}"><div class="pk-img" onclick="zoom('${p.id}')">${img(p)}<span class="bd pk-st ${r?'bd-lo':'bd-ok'}">${r?'Comprar mais: '+r:'Estoque bom'}</span></div><div class="pk-s"><b class="pk-ref">${esc(p.ref)}</b><span class="pk-m">${esc(p.marca)}${p.desc?' · '+esc(p.desc):''}</span><b class="pk-pr pk-vl">${R(p.venda)}</b></div><div class="pk-b"><div class="pk-n"><div><span>Vendidos</span><b>${sold(p.id)}</b></div><div><span>Em estoque</span><b>${p.qtd}</b></div><div><span>Ideal</span><b>${p.ideal}</b></div></div><div class="ac"><button class="b s sm" onclick="verHis('${p.id}')">Histórico</button><button class="b s sm" onclick="edit('${p.id}')">Editar</button><button class="b d sm" onclick="del('${p.id}')">Excluir</button></div></div></div>`}).join('')||'<div class="vazio" style="grid-column:1/-1">Nenhum produto ainda. Use a aba Cadastrar produtos.</div>';
 }
-$('#busca').oninput=rEst;
+$('#busca').oninput=rEst;rVista();
 
 /* produtos */
 let foto='';
@@ -638,7 +655,7 @@ function rSlogan(){const e=$('#slogan');e.textContent=db.cfg.slogan||'Brilho e e
 $('#slg').oninput=e=>{db.cfg.slogan=e.target.value;save();rSlogan()};
 $('#loja').oninput=e=>{db.cfg.loja=e.target.value;save();$('#lojaNome').textContent=e.target.value||'ELIZAMA GOMES'};
 $('#addDono').onclick=()=>{const n=$('#dNome').value.trim(),t=$('#dTel').value;if(!n||t.replace(/\D/g,'').length<10)return alert('Informe o nome e o WhatsApp com DDD.');db.cfg.donos.push({nome:n,tel:t});save();$('#dNome').value=$('#dTel').value='';rCfg()};
-function rCfg(){rFb();rInst();$('#loja').value=db.cfg.loja;$('#slg').value=db.cfg.slogan||'';$('#donos').innerHTML=db.cfg.donos.map((o,i)=>`<div class="cl"><div>${esc(o.nome)}<small style="display:block;color:var(--mut)">${esc(o.tel)}</small></div><button class="b d sm" onclick="db.cfg.donos.splice(${i},1);save();rCfg()">Remover</button></div>`).join('')||'<div class="vazio">Nenhum proprietário cadastrado.</div>'}
+function rCfg(){rFb();rUsoNuvem();rInst();$('#loja').value=db.cfg.loja;$('#slg').value=db.cfg.slogan||'';$('#donos').innerHTML=db.cfg.donos.map((o,i)=>`<div class="cl"><div>${esc(o.nome)}<small style="display:block;color:var(--mut)">${esc(o.tel)}</small></div><button class="b d sm" onclick="db.cfg.donos.splice(${i},1);save();rCfg()">Remover</button></div>`).join('')||'<div class="vazio">Nenhum proprietário cadastrado.</div>'}
 
 function mkPdf(rows,data,imgs){imgs=imgs||[];
  const E=t=>String(t).replace(/\u00a0/g,' ').replace(/[—–]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'?').replace(/[\\()]/g,'\\$&');
@@ -746,9 +763,10 @@ $('#instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.u
 const ckPath=()=>location.pathname.replace(/[^\/]*$/,'');
 const FB={get:()=>{try{let v=localStorage.getItem('estq_fb');if(!v){const m=document.cookie.match(/(?:^|; )estq_fb=([^;]*)/);if(m){v=decodeURIComponent(m[1]);try{localStorage.setItem('estq_fb',v)}catch(e){}}}return JSON.parse(v||'null')}catch(e){return null}},
  set:o=>{const v=JSON.stringify(o);try{localStorage.setItem('estq_fb',v)}catch(e){}try{document.cookie='estq_fb='+encodeURIComponent(v)+'; max-age=31536000; path='+ckPath()+'; SameSite=Lax'+(location.protocol=='https:'?'; Secure':'')}catch(e){}}};
-const FBc=FB.get,agoraH=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const FB_DEF={key:'AIzaSyDvs3Yla-9II7Gx0S5jG5LyfiX5KzdIYqc',url:'https://elisama-gomes-default-rtdb.firebaseio.com'};
+const FBc=()=>{const c=FB.get()||{};if(!c.key)c.key=FB_DEF.key;if(!c.url)c.url=FB_DEF.url;return c},agoraH=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 let fbTok=null,fbBusy=false,fbTimer=null,fbUlt=0;const fbSig={};
-const fbStatus=(t,erro)=>{const e=$('#fbSt');if(e){e.textContent=t;e.style.color=erro?'#b3261e':''}};
+const fbStatus=(t,erro)=>{const e=$('#fbSt');if(e){e.textContent=t;e.style.color=erro?'#b3261e':''}try{rUsoNuvem()}catch(x){}};
 const fbOn=()=>{const c=FBc();return !!(c&&c.refresh&&c.ok)};
 function fbMsg(j){const m=String(j&&j.error&&(j.error.message||j.error)||''),T={EMAIL_EXISTS:'Este e-mail já tem conta. Use Entrar.',EMAIL_NOT_FOUND:'E-mail não encontrado. Use Criar conta.',INVALID_PASSWORD:'Senha incorreta.',INVALID_LOGIN_CREDENTIALS:'E-mail ou senha incorretos.',OPERATION_NOT_ALLOWED:'Ative o login por E-mail/senha no Firebase (Authentication).',TOO_MANY_ATTEMPTS_TRY_LATER:'Muitas tentativas. Aguarde um pouco e tente de novo.',WEAK_PASSWORD:'A senha precisa ter pelo menos 6 caracteres.',INVALID_EMAIL:'E-mail inválido.'};
  for(const k in T)if(m.includes(k))return T[k];if(/API key/i.test(m))return 'Chave da API inválida.';return m||'Não foi possível conectar.'}
@@ -811,7 +829,13 @@ async function fbSincronizar0(){const c=FBc();if(!c||!c.refresh||fbBusy)return;
   if(loc>m.atualizado)return await fbEnviar();
   fbUlt=Date.now();fbStatus('Tudo sincronizado às '+agoraH()+'.')}
  catch(e){fbStatus(e.message,true)}}
-function rFb(){const c=FBc(),on=!!(c&&c.refresh);$('#fbCfg').hidden=on;$('#fbOn').hidden=!on;if(c){$('#fbKey').value=c.key||'';$('#fbUrl').value=c.url||'';$('#fbMail').value=c.email||''}$('#fbWho').textContent=on?'Conectado como '+c.email:''}
+const fmtB=n=>n>=1048576000?(n/1073741824).toLocaleString('pt-BR',{maximumFractionDigits:2})+' GB':n>=1048576?(n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:2})+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function rUsoNuvem(){const bx=$('#usoBox');if(!bx)return;
+ let f=0;db.prods.forEach(p=>{if(p.foto)f+=p.foto.length+2});const lg=db.cfg.logo?db.cfg.logo.length+2:0,
+ d=new Blob([JSON.stringify({...db,prods:db.prods.map(p=>({...p,foto:p.foto?'1':''})),cfg:{...db.cfg,logo:db.cfg.logo?'1':''}})]).size,
+ tot=d+f+lg,LIM=1073741824,pc=tot/LIM*100;
+ bx.innerHTML=`<h3 class="es-t" style="margin:0 0 8px">Espaço do banco de dados</h3><div class="bar${pc>=80?' lo':''}"><i style="width:${Math.min(100,pc)}%"></i></div><div style="font-weight:700;color:var(--ink)">Usado: ${fmtB(tot)} de 1 GB (${pc.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}%)</div><p class="dica" style="margin:6px 0 0">Limite do plano gratuito do Firebase: 1 GB. O valor é aproximado e conta os dados desta loja (produtos, vendas, fotos e logo).${pc>=80?' <b style="color:#b45f00">Espaço quase cheio.</b>':''}</p>`}
+function rFb(){if(FB_DEF.key){$('#fbKey').closest('label').hidden=true;$('#fbUrl').closest('label').hidden=true}const c=FBc(),on=!!(c&&c.refresh);$('#fbCfg').hidden=on;$('#fbOn').hidden=!on;if(c){$('#fbKey').value=c.key||'';$('#fbUrl').value=c.url||'';$('#fbMail').value=c.email||''}$('#fbWho').textContent=on?'Conectado como '+c.email:''}
 async function fbEntrar(modo){const key=$('#fbKey').value.trim(),url=$('#fbUrl').value.trim().replace(/\/+$/,''),email=$('#fbMail').value.trim(),senha=$('#fbPass').value;
  if(!key||!url||!email||!senha)return alert('Preencha a chave da API, o endereço do banco, o e-mail e a senha.');
  if(!/^https:\/\/.+/.test(url))return alert('O endereço do banco deve começar com https://');
@@ -830,8 +854,15 @@ async function ativar(d){const c=FBc();if(c&&c.refresh&&c.email==d.email&&c.url=
  try{fbStatus('Conectando ao banco de dados...');FB.set({key:d.key,url:d.url,email:d.email});fbTok=null;
   try{await fbAuth('in',d.email,d.senha)}catch(e){if(/incorretos|não encontrado/.test(e.message)){try{await fbAuth('up',d.email,d.senha)}catch(e2){throw /já tem conta/.test(e2.message)?new Error('A senha do link de ativação não confere com a conta.'):e2}}else throw e}
   rFb();await fbSincronizar()}catch(e){fbStatus(e.message,true);rFb();alert('Não foi possível conectar o banco de dados: '+e.message)}}
+async function lgEntrar(e){e.preventDefault();const m=$('#lgMail').value.trim(),pw=$('#lgPass').value,er=$('#lgErr');if(!m||!pw){er.textContent='Digite o e-mail e a senha.';return}
+ er.textContent='Conectando...';rFb();$('#fbMail').value=m;$('#fbPass').value=pw;await fbEntrar('in');const c=FBc();
+ if(c&&c.refresh){$('#fbl').classList.remove('on');$('#lgPass').value=''}else er.textContent=($('#fbSt').textContent||'Não foi possível entrar.')}
+$('#lgForm').onsubmit=lgEntrar;
+$('#lgX').onclick=()=>{try{sessionStorage.setItem('fbLg','1')}catch(e){}$('#fbl').classList.remove('on')};
 const _ativ=lerAtivacao();
-if(_ativ)ativar(_ativ);else if(FBc()&&FBc().refresh)fbSincronizar();
+if(_ativ)ativar(_ativ);
+else if(FBc().refresh)fbSincronizar();
+else{let v=0;try{v=sessionStorage.getItem('fbLg')}catch(e){}if(!v)setTimeout(()=>{$('#lgMail').value=FBc().email||'';$('#fbl').classList.add('on')},500)}
 $('#lojaNome').textContent=db.cfg.loja||'ELIZAMA GOMES';rSlogan();rLogo();
 show('inicio');
 </script></body></html>
