@@ -69,6 +69,7 @@ pre{white-space:pre;background:#fff;padding:16px 14px;font:13px/1.5 ui-monospace
 .lst .pk-vl{display:block;font-size:20px;color:var(--blue);margin-top:3px}
 .lst .pk-b{grid-column:2;padding:4px 12px 12px}
 .lst .pk-st{left:6px;top:6px;font-size:11px;padding:2px 8px;max-width:calc(100% - 12px);white-space:normal}
+.h-pr{display:flex;gap:10px;align-items:center}.h-pr>div{min-width:0}.h-pr img,.h-pr .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:#eef8fb}
 #aut{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#aut.on{display:flex}#aut .card{max-width:460px;width:100%;margin:0;max-height:92vh;overflow:auto}
 th.ct,td.c-n{text-align:center;white-space:nowrap}
 .bd{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
@@ -294,7 +295,7 @@ body.menu #side{transform:none}
 
 <section id="hist">
  <div class="card"><p class="dica">Veja tudo que entrou e saiu do estoque. Use os filtros para achar o que procura. <b>Para excluir um movimento, escolha "Lista de movimentos" em Ver como.</b></p>
-  <div class="fg"><label>Ver como<select id="hVer"><option value="resumo">Resumo por produto</option><option value="lista">Lista de movimentos</option></select></label>
+  <div class="fg"><label>Ver como<select id="hVer"><option value="lista">Lista de movimentos (com Excluir)</option><option value="resumo">Resumo por produto</option></select></label>
   <label>Período<select id="hPer"><option value="tudo">Tudo</option><option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option><option value="mes">Este mês</option><option value="datas">Escolher datas</option></select></label>
   <label>Tipo de movimento<select id="hTipo"><option value="">Todos</option><option value="e">Só entradas</option><option value="s">Só saídas</option><option value="venda">Vendas</option></select></label>
   <label>Produto<select id="hProd"></select></label></div>
@@ -629,7 +630,7 @@ function rHis(){const v=$('#hProd').value;
  $('#hs').innerHTML=`<div><b>+${r.en}</b><span>peças que entraram</span></div><div><b>−${r.sa}</b><span>peças que saíram</span></div><div><b>${R(r.ga)}</b><span>gasto em compras de mercadoria</span></div><div><b>${R(r.ve)}</b><span>valor vendido (com desconto, sem cancelamentos)</span></div>`;
  const rs=$('#hVer').value=='resumo';$('#hResumo').hidden=!rs;$('#hLista').hidden=rs;
  if(rs)$('#hResumo').innerHTML=hisProd(L).map(cardProd).join('')||'<div class="card vazio">Nenhuma movimentação encontrada.</div>';
- $('#tbHis').innerHTML=L.map(m=>`<tr><td>${m.pid?`<a href="#" onclick="verHis('${m.pid}');return false" style="color:inherit;font-weight:600">${esc(m.ref)}</a>`:esc(m.ref)}<small>${esc(m.marca||'')}</small></td><td>${esc(m.t)}<small>${dt(m.ts)}</small><small><b style="display:inline">${qtHist(m)}</b>${m.dep!==undefined?' · Em estoque: <b style="display:inline">'+m.dep+'</b>':''}</small><div class="ac" style="margin-top:6px"><button class="b d sm" onclick="${m.sid!==undefined?'exclVenda('+m.sid+')':'exclEntrada('+m.ei+')'}">${m.sid!==undefined?'Excluir venda':'Excluir'}</button></div></td><td class="h-q"><span class="bd ${m.q>0?'bd-ok':'bd-lo'}">${m.q>0?'+':'−'}${Math.abs(m.q)}</span>${temVal(m)?'<small>'+R(m.v)+'</small>':''}</td></tr>`).join('')||'<tr><td colspan="3" class="vazio">Nenhuma movimentação encontrada.</td></tr>'}
+ $('#tbHis').innerHTML=L.map(m=>{const pp=db.prods.find(x=>x.id==m.pid);return `<tr><td><div class="h-pr">${pp?img(pp):PH}<div>${m.pid?`<a href="#" onclick="verHis('${m.pid}');return false" style="color:inherit;font-weight:600">${esc(m.ref)}</a>`:esc(m.ref)}<small>${esc(m.marca||'')}</small></div></div></td><td>${esc(m.t)}<small>${dt(m.ts)}</small><small><b style="display:inline">${qtHist(m)}</b>${m.dep!==undefined?' · Em estoque: <b style="display:inline">'+m.dep+'</b>':''}</small><div class="ac" style="margin-top:6px"><button class="b d sm" onclick="${m.sid!==undefined?'exclVenda('+m.sid+')':'exclEntrada('+m.ei+')'}">${m.sid!==undefined?'Excluir venda':'Excluir'}</button></div></td><td class="h-q"><span class="bd ${m.q>0?'bd-ok':'bd-lo'}">${m.q>0?'+':'−'}${Math.abs(m.q)}</span>${temVal(m)?'<small>'+R(m.v)+'</small>':''}</td></tr>`}).join('')||'<tr><td colspan="3" class="vazio">Nenhuma movimentação encontrada.</td></tr>'}
 function verHis(id){show('hist');$('#hVer').value='lista';$('#hPer').value='tudo';$('#hTipo').value='';$('#hProd').value=id;rHis()}
 ['hVer','hPer','hTipo','hProd','hDe','hAte'].forEach(k=>$('#'+k).onchange=rHis);
 $('#hLimpa').onclick=()=>{$('#hPer').value='tudo';$('#hTipo').value='';$('#hProd').value='';$('#hDe').value=$('#hAte').value='';rHis()};
