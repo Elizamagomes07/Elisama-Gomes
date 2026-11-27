@@ -293,7 +293,7 @@ body.menu #side{transform:none}
 </section>
 
 <section id="hist">
- <div class="card"><p class="dica">Veja tudo que entrou e saiu do estoque. Use os filtros para achar o que procura.</p>
+ <div class="card"><p class="dica">Veja tudo que entrou e saiu do estoque. Use os filtros para achar o que procura. <b>Para excluir um movimento, escolha "Lista de movimentos" em Ver como.</b></p>
   <div class="fg"><label>Ver como<select id="hVer"><option value="resumo">Resumo por produto</option><option value="lista">Lista de movimentos</option></select></label>
   <label>Período<select id="hPer"><option value="tudo">Tudo</option><option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option><option value="mes">Este mês</option><option value="datas">Escolher datas</option></select></label>
   <label>Tipo de movimento<select id="hTipo"><option value="">Todos</option><option value="e">Só entradas</option><option value="s">Só saídas</option><option value="venda">Vendas</option></select></label>
@@ -607,7 +607,7 @@ const cardProd=x=>{const p=x.p,lo=p&&p.qtd<p.ideal,pct=p?Math.min(100,Math.round
  return `<div class="pcard"><div class="pc-top">${p?img(p):'<div class="ph"></div>'}<div><b>${esc(x.ref)}</b><small>${esc(x.marca)}</small></div><span class="bd ${!p||lo?'bd-lo':'bd-ok'}">${sit(x)}</span></div>
  <div class="pc-nums"${full?'':' style="grid-template-columns:repeat(2,1fr)"'}>${full?`<div><span>Começou com</span><b>${x.ini}</b></div>`:''}<div class="g"><span>Entraram</span><b>+${x.en}</b></div><div class="o"><span>Saíram</span><b>−${x.sa}</b></div>${full?`<div><span>Ficou com</span><b>${x.fim}</b></div>`:''}</div>
  ${p?`<div class="bar${lo?' lo':''}"><i style="width:${pct}%"></i></div><small>Hoje tem ${p.qtd} na loja · ideal: ${p.ideal}</small>`:''}
- <small>Compras: ${R(x.ga)} · Vendas: ${R(x.ve)}</small>${p?`<div class="row" style="margin-top:8px"><button class="b s sm" onclick="verMov('${x.pid}')">Ver movimentos deste produto</button></div>`:''}</div>`};
+ <small>Compras: ${R(x.ga)} · Vendas: ${R(x.ve)}</small>${p?`<div class="row" style="margin-top:8px"><button class="b s sm" onclick="verMov('${x.pid}')">Ver e excluir movimentos</button></div>`:''}</div>`};
 function exclEntrada(i){const e=db.entradas[i];if(!e)return;const p=db.prods.find(x=>x.id==e.pid);
  let msg='Excluir este movimento?\n\n'+(e.tipo||'Entrada de mercadoria')+': '+e.ref+' ('+(e.qtd>0?'+':'')+e.qtd+' peça(s), '+R(e.qtd*(e.custo||0))+')\n\n';
  if(p)msg+='O estoque de "'+p.ref+'" muda de '+p.qtd+' para '+Math.max(0,p.qtd-e.qtd)+'.\n';
